@@ -5,9 +5,21 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nama_qml"
 version = "0.1.0"
-description = "From-Scratch C++/CUDA Quantum Machine Learning Framework"
+description = "From-scratch C++/CUDA Quantum Machine Learning (QML) and Statevector Simulation Engine"
 readme = "README.md"
 requires-python = ">=3.8"
+keywords = [
+    "quantum-computing",
+    "quantum-machine-learning",
+    "qml",
+    "cuda",
+    "cpp17",
+    "statevector",
+    "vqe",
+    "parameter-shift",
+    "gpu-acceleration",
+    "pybind11"
+]
 dependencies = [
     "pybind11"
 ]
