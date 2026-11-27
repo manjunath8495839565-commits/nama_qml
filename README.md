@@ -129,6 +129,61 @@ Verifies:
 
 ---
 
+## API Reference & Syntax Guide
+
+### 1. Imports
+```python
+from nama_qml import (
+    Circuit,                # Core quantum circuit & statevector simulator
+    parameter_shift_grad,   # Exact analytical quantum gradient calculator
+    mse_loss_and_grad,      # Loss function and derivative for backpropagation
+    GradientDescent,        # First-order gradient descent optimizer
+    Profiler,               # Hardware performance and memory bandwidth profiler
+    H2_HAMILTONIAN          # Parity-mapped molecular Hamiltonian definition
+)
+```
+
+### 2. Quantum Circuit Construction (`Circuit`)
+```python
+# Initialize an n-qubit circuit in state |00...0>
+qc = Circuit(num_qubits=2, precision="fp32")  # precision: "fp32" (default) or "fp64"
+```
+
+* **Gate Operations (In-place execution with method chaining):**
+  * `qc.h(target)`: Applies Hadamard gate $H$ to target qubit.
+  * `qc.rx(target, theta)`: Applies rotation $R_X(\theta) = \exp(-i \frac{\theta}{2} X)$ around the X-axis.
+  * `qc.ry(target, theta)`: Applies rotation $R_Y(\theta) = \exp(-i \frac{\theta}{2} Y)$ around the Y-axis.
+  * `qc.cnot(control, target)`: Applies Controlled-NOT entangling gate.
+  * `qc.fused_ry_layer(thetas)`: Fuses multiple single-qubit $R_Y$ rotations into on-chip SRAM (`__shared__` memory) for low-order qubits, eliminating repeated global VRAM roundtrips.
+  * `qc.reset()`: Resets the statevector back to $|00\dots 0\rangle$.
+
+### 3. Measurements & State Inspection
+* `qc.expval_z(target) -> float`: Computes expectation value $\langle Z \rangle \in [-1.0, +1.0]$ on target qubit using parallel warp reduction.
+* `qc.expval_pauli_z_string(z_mask) -> float`: Computes expectation value of multi-qubit Pauli-Z tensor string $\langle \bigotimes_{bit(q)=1} Z_q \rangle$ specified by bitmask (e.g. `z_mask=3` measures $Z_0 \otimes Z_1$).
+* `qc.expval_hamiltonian(pauli_terms) -> float`: Evaluates multi-term Pauli Hamiltonians $\langle \psi | H | \psi \rangle$ with automated basis transformation ($H$ for $X$, $R_X(\pi/2)$ for $Y$) and state restoration.
+* `qc.amplitudes() -> List[complex]`: Copies all $2^n$ statevector amplitudes from GPU device memory back to host Python list.
+* `qc.vram_bytes() -> int`: Returns allocated device memory in bytes.
+* `qc.last_kernel_ms() -> float`: Returns execution time of the last launched GPU kernel in milliseconds.
+
+### 4. Quantum Machine Learning & Optimization
+* `parameter_shift_grad(fn, params, shift=math.pi / 2.0) -> List[float]`: Computes exact analytical gradients $\frac{\partial f}{\partial \theta_i}$ using the Parameter-Shift Rule:
+  $$\frac{\partial f(\theta)}{\partial \theta_i} = \frac{1}{2}\left[ f\left(\theta_i + \frac{\pi}{2}\right) - f\left(\theta_i - \frac{\pi}{2}\right) \right]$$
+* `mse_loss_and_grad(pred, target) -> Tuple[float, float]`: Computes Mean Squared Error $(\text{pred} - \text{target})^2$ and its derivative $2(\text{pred} - \text{target})$.
+* `GradientDescent(lr=0.1)`: Updates parameters via `.step(params, grads)`:
+  $$\boldsymbol{\theta} \leftarrow \boldsymbol{\theta} - \eta \cdot \nabla \mathcal{L}$$
+
+### 5. Hardware Profiling (`Profiler`)
+```python
+with Profiler(qc) as p:
+    qc.h(0)
+    qc.cnot(0, 1)
+    qc.expval_z(0)
+
+p.summary()  # Reports allocated VRAM (MB), total GPU kernel time (ms), and bandwidth (GB/s)
+```
+
+---
+
 ## Code Examples
 
 ### 1. Bell State Creation & Pauli String Measurement
