@@ -148,7 +148,46 @@ print("<Z_0 Z_1>:", qc.expval_pauli_z_string(3))
 # Output: 1.0000
 ```
 
-### 2. Molecular VQE ($\text{H}_2$ Ground State Energy)
+### 2. Simple QML Binary Classifier Training
+Train a 1-qubit model from scratch to classify Pass/Fail based on student marks:
+
+```python
+import math
+from nama_qml import Circuit, parameter_shift_grad
+
+# Training dataset: marks mapped to rotation angles, labels {-1.0: Fail, +1.0: Pass}
+marks = [20, 25, 35, 60, 75, 90]
+x_train = [(m / 100.0) * math.pi for m in marks]
+y_train = [-1.0, -1.0, -1.0, 1.0, 1.0, 1.0]
+
+# Model: Data encoding RY(x) + Trainable weight RY(w), measured via <Z>
+def predict(x, w):
+    return Circuit(1).ry(0, x).ry(0, w[0]).expval_z(0)
+
+w = [0.0]  # Initial weight: 0.0 rad
+lr = 0.35
+
+# Training loop using analytical parameter-shift gradients
+for epoch in range(25):
+    total_grad = 0.0
+    for x, y in zip(x_train, y_train):
+        pred = predict(x, w)
+        diff = pred - y
+        # Analytical quantum circuit gradient w.r.t weights
+        q_grad = parameter_shift_grad(lambda weights: predict(x, weights), w)[0]
+        # Chain rule: d_loss/dw = d_loss/d_pred * d_pred/dw
+        total_grad += (2.0 * diff * q_grad) / len(x_train)
+
+    w[0] -= lr * total_grad
+
+# Test prediction on a student with 85 marks
+test_angle = (85 / 100.0) * math.pi
+out = predict(test_angle, w)
+print(f"Trained weight theta: {w[0]:.4f} rad")
+print(f"Prediction for 85 marks: <Z> = {out:+.3f} -> {'PASS' if out >= 0 else 'FAIL'}")
+```
+
+### 3. Molecular VQE ($\text{H}_2$ Ground State Energy)
 ```python
 from nama_qml import Circuit, H2_HAMILTONIAN, parameter_shift_grad, GradientDescent
 
@@ -171,8 +210,6 @@ print(f"Converged Energy: {energy_fn(params):.6f} Ha (Exact FCI: -1.137306 Ha)")
 
 ---
 
-## Context & Author Notes
+## Author & Project Notes
 
-This project was developed as a research and engineering portfolio project for the **Indian Academy of Sciences Summer Research Fellowship (IASc SRFP)**. 
-
-The primary goal was to study the intersection of low-level GPU acceleration, cache memory hierarchy, and variational quantum algorithms from first principles, rather than treating existing quantum libraries as black boxes.
+The primary goal of this project is to study the intersection of low-level GPU acceleration, cache memory hierarchy, and variational quantum algorithms from first principles, rather than treating existing quantum libraries as black boxes.
