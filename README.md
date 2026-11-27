@@ -10,9 +10,7 @@ This project was built without external machine learning or quantum libraries (n
 
 ### 1. C++/CUDA Statevector Engine (`csrc/engine.cu`)
 * **Statevector Representation:** Templated `Statevector<T>` (`float` for FP32, `double` for FP64) managing raw memory via `cudaMalloc` and `cudaFree`.
-* **Parallel Bit-Indexing:** Gate execution maps each CUDA thread $tid$ to exclusive disjoint amplitude pairs $(i_0, i_1)$ by inserting a zero at the target bit position:
-  $$\text{low} = tid \ \& \ (2^{\text{target}} - 1), \quad \text{high} = (tid \gg \text{target}) \ll (\text{target} + 1), \quad i_0 = \text{high} \mid \text{low}, \quad i_1 = i_0 \mid 2^{\text{target}}$$
-  Because each thread owns its pair exclusively, single-qubit gates ($H, R_X, R_Y$) and two-qubit gates ($\text{CNOT}$) run in-place with zero race conditions and no atomic operations.
+* **Parallel Bit-Indexing:** Gate execution maps each CUDA thread $tid$ to exclusive disjoint amplitude pairs $(i_0, i_1)$ by bit-insertion at the target qubit index. Because each thread owns its pair exclusively, single-qubit gates ($H, R_X, R_Y$) and two-qubit gates ($\text{CNOT}$) run in-place with zero race conditions and no atomic operations.
 * **Shared-Memory Kernel Fusion (`fused_ry_layer`):** For low-order qubits within a thread block, amplitudes are loaded once into on-chip SRAM (`__shared__`), rotated sequentially across thread barriers (`__syncthreads()`), and written back to global memory once. This cuts global VRAM read/write roundtrips.
 * **Warp-Shuffle Reductions:** Evaluates Pauli-Z expectation values $\langle Z_{\text{target}} \rangle$ and Pauli-Z strings $\langle \bigotimes Z_q \rangle$ using intra-warp register shuffles (`__shfl_down_sync`) and block-level reductions.
 * **Dual-Target Build:** Compiles with `nvcc` when NVIDIA GPUs are present; automatically falls back to host C++ compilation (`clang++` or `g++`) on macOS / non-CUDA environments for local development and testing.
