@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61.0", "pybind11>=2.10"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nama_qml"
+version = "0.1.0"
+description = "From-Scratch C++/CUDA Quantum Machine Learning Framework"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "pybind11"
+]

@@ -122,6 +122,7 @@ setup(
     version="0.1.0",
     description="From-Scratch C++/CUDA Quantum Machine Learning Framework",
     packages=["nama_qml"],
+    install_requires=["pybind11"],
     ext_modules=[Extension("nama_qml.engine", sources=["csrc/engine.cu"])],
     cmdclass={"build_ext": CustomBuildExt},
     zip_safe=False,

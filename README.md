@@ -110,12 +110,33 @@ nama_qml/
 
 ## Quick Start
 
-### 1. Build the C++/CUDA Extension
+### 1. Direct Install via pip (No Manual Build Needed)
+Anyone can install and use `nama_qml` directly in any Python script, terminal, or Google Colab notebook without cloning the repository:
+
 ```bash
+pip install git+https://github.com/manjunath8495839565-commits/nama_qml.git
+```
+
+Once installed, simply import it anywhere:
+```python
+from nama_qml import Circuit
+
+qc = Circuit(2)
+qc.h(0).cnot(0, 1)
+print(qc.amplitudes())
+```
+
+### 2. Local Source Build
+If developing locally from a cloned repository:
+```bash
+git clone https://github.com/manjunath8495839565-commits/nama_qml.git
+cd nama_qml
+pip install .
+# or for in-place development:
 python3 setup.py build_ext --inplace
 ```
 
-### 2. Run the Complete Verification Suite
+### 3. Run the Verification Suite
 ```bash
 python3 test.py
 ```
